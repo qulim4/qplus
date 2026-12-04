@@ -15,7 +15,7 @@ if (empty($_SESSION['csrf_token'])) {
 // Password and base configuration initialization
 $configFile = QPLUS_CONFIG_FILE;
 if (!file_exists($configFile)) {
-    $initConfig = "<?php return array('admin_pw' => 'admin', 'guest_pw' => 'guest', 'folder_pws' => array()); ?>";
+    $initConfig = "<?php return array('admin_pw' => 'admin', 'guest_pw' => 'guest', 'folder_pws' => array(), 'folder_id_pws' => array()); ?>";
     file_put_contents($configFile, $initConfig);
 }
 if (!is_dir(QPLUS_STORAGE_DIR)) {
@@ -35,6 +35,9 @@ if (isset($config['password']) && !isset($config['admin_pw'])) {
 if (!isset($config['folder_pws']) || !is_array($config['folder_pws'])) {
     $config['folder_pws'] = array();
 }
+if (!isset($config['folder_id_pws']) || !is_array($config['folder_id_pws'])) {
+    $config['folder_id_pws'] = array();
+}
 
 $configNeedsUpdate = false;
 if (!empty($config['admin_pw']) && empty(password_get_info($config['admin_pw'])['algo'])) {
@@ -45,10 +48,27 @@ if (!empty($config['guest_pw']) && empty(password_get_info($config['guest_pw'])[
     $config['guest_pw'] = password_hash($config['guest_pw'], PASSWORD_DEFAULT);
     $configNeedsUpdate = true;
 }
+if (isset($config['folder_id_pws']) && is_array($config['folder_id_pws'])) {
+    foreach ($config['folder_id_pws'] as $fid => $fPw) {
+        if (!empty($fPw) && empty(password_get_info($fPw)['algo'])) {
+            $config['folder_id_pws'][$fid] = password_hash($fPw, PASSWORD_DEFAULT);
+            $configNeedsUpdate = true;
+        }
+    }
+}
 if (isset($config['folder_pws']) && is_array($config['folder_pws'])) {
     foreach ($config['folder_pws'] as $fPath => $fPw) {
-        if (!empty($fPw) && empty(password_get_info($fPw)['algo'])) {
-            $config['folder_pws'][$fPath] = password_hash($fPw, PASSWORD_DEFAULT);
+        $hashedPw = (!empty($fPw) && empty(password_get_info($fPw)['algo']))
+            ? password_hash($fPw, PASSWORD_DEFAULT)
+            : $fPw;
+        if ($hashedPw !== $fPw) {
+            $config['folder_pws'][$fPath] = $hashedPw;
+            $configNeedsUpdate = true;
+        }
+        $migratedId = ensureFolderId($fPath);
+        if ($migratedId !== null && !empty($hashedPw)) {
+            $config['folder_id_pws'][$migratedId] = $hashedPw;
+            unset($config['folder_pws'][$fPath]);
             $configNeedsUpdate = true;
         }
     }
@@ -64,6 +84,7 @@ if ($configNeedsUpdate) {
 $admin_password = $config['admin_pw'];
 $guest_password = $config['guest_pw'];
 $folder_passwords = $config['folder_pws'];
+$folder_id_passwords = $config['folder_id_pws'];
 
 function toUTF8($str) {
     if (function_exists('mb_detect_encoding') && mb_detect_encoding($str, 'UTF-8', true) === 'UTF-8') return $str;
@@ -145,21 +166,28 @@ if (isset($_GET['action']) && $_GET['action'] === 'sysinfo') {
 // 2. Temporary cache purge API
 if (isset($_POST['action']) && $_POST['action'] === 'clear_temp') {
     if (!isset($_SESSION['logged_in']) || $_SESSION['role'] !== 'admin') {
+        http_response_code(401);
         echo json_encode(['success' => false, 'msg' => 'Unauthorized.']); exit;
+    }
+    $requestToken = $_POST['csrf_token'] ?? '';
+    if (!is_string($requestToken) || !hash_equals($_SESSION['csrf_token'], $requestToken)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'msg' => 'Invalid request.']); exit;
     }
     
     $tempDir = QPLUS_TEMP_DIR;
     $deletedCount = 0;
     $freedSpace = 0;
 
-    $files = glob($tempDir . '*');
-    if ($files !== false) {
-        foreach ($files as $file) {
-            if (is_file($file)) {
-                $freedSpace += filesize($file);
-                if (@unlink($file)) {
-                    $deletedCount++;
-                }
+    $files = array_merge(
+        glob($tempDir . '*.tmp') ?: array(),
+        glob($tempDir . 'temp_download_*.zip') ?: array()
+    );
+    foreach ($files as $file) {
+        if (is_file($file)) {
+            $freedSpace += filesize($file);
+            if (@unlink($file)) {
+                $deletedCount++;
             }
         }
     }
@@ -174,6 +202,11 @@ if (isset($_POST['action']) && $_POST['action'] === 'clear_temp') {
 // 3. Admin / Guest password change API
 if (isset($_POST['action']) && $_POST['action'] === 'change_password') {
     if (!isset($_SESSION['logged_in']) || $_SESSION['role'] !== 'admin') { http_response_code(401); exit; }
+    $requestToken = $_POST['csrf_token'] ?? '';
+    if (!is_string($requestToken) || !hash_equals($_SESSION['csrf_token'], $requestToken)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'msg' => 'Invalid request.']); exit;
+    }
     
     $targetRole = $_POST['target_role'] ?? 'admin';
     $oldPw = $_POST['old_pw'] ?? '';
@@ -196,6 +229,11 @@ if (isset($_POST['action']) && $_POST['action'] === 'change_password') {
 // 4. Folder password set / clear API
 if (isset($_POST['action']) && $_POST['action'] === 'set_folder_password') {
     if (!isset($_SESSION['logged_in']) || $_SESSION['role'] !== 'admin') { http_response_code(401); exit; }
+    $requestToken = $_POST['csrf_token'] ?? '';
+    if (!is_string($requestToken) || !hash_equals($_SESSION['csrf_token'], $requestToken)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'msg' => 'Invalid request.']); exit;
+    }
 
     $folderInput = trim($_POST['folder_name'] ?? '');
     $folderPass = trim($_POST['folder_pw'] ?? '');
@@ -207,10 +245,22 @@ if (isset($_POST['action']) && $_POST['action'] === 'set_folder_password') {
     $folderName = $folderValidation['path'];
 
     if ($folderPass === '') {
+        $existingId = readFolderId($folderName);
+        if ($existingId !== null) {
+            unset($config['folder_id_pws'][$existingId]);
+            removeFolderIdFile($folderName);
+        }
         unset($config['folder_pws'][$folderName]);
         $msg = "Password lock removed for folder [{$folderName}].";
     } else {
-        $config['folder_pws'][$folderName] = password_hash($folderPass, PASSWORD_DEFAULT);
+        $fid = ensureFolderId($folderName);
+        if ($fid === null) {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'msg' => 'Failed to write folder lock metadata.']);
+            exit;
+        }
+        $config['folder_id_pws'][$fid] = password_hash($folderPass, PASSWORD_DEFAULT);
+        unset($config['folder_pws'][$folderName]);
         $msg = "Password lock enabled for folder [{$folderName}].";
     }
 
@@ -230,18 +280,19 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_folder') {
     $folderName = normalizeFolderPath($_POST['folder'] ?? '');
     $inputPw = trim($_POST['password'] ?? '');
 
-    if ($_SESSION['role'] === 'admin' || !isset($folder_passwords[$folderName]) || $folder_passwords[$folderName] === '') {
+    $entry = getFolderPasswordEntry($folderName, $folder_passwords, $folder_id_passwords);
+    if ($_SESSION['role'] === 'admin' || $entry === null) {
         echo json_encode(['success' => true]);
         exit;
     }
 
-    if (!empty($_SESSION['unlocked_folders'][$folderName])) {
+    if (isFolderEntryUnlocked($folderName, $entry, $_SESSION['unlocked_folders'] ?? array())) {
         echo json_encode(['success' => true]);
         exit;
     }
 
     $now = time();
-    $folderFailKey = 'folder_fail_' . md5($folderName);
+    $folderFailKey = 'folder_fail_' . md5($entry['key']);
     $failInfo = $_SESSION[$folderFailKey] ?? array('count' => 0, 'last' => 0);
     if ($failInfo['count'] >= 5 && ($now - $failInfo['last']) < 60) {
         $remaining = 60 - ($now - $failInfo['last']);
@@ -249,8 +300,9 @@ if (isset($_POST['action']) && $_POST['action'] === 'verify_folder') {
         exit;
     }
 
-    if (verifyPassword($inputPw, $folder_passwords[$folderName])) {
+    if (verifyPassword($inputPw, $entry['hash'])) {
         unset($_SESSION[$folderFailKey]);
+        $_SESSION['unlocked_folders'][$entry['key']] = true;
         $_SESSION['unlocked_folders'][$folderName] = true;
         echo json_encode(['success' => true]);
     } else {
@@ -278,7 +330,7 @@ if (isset($_POST['action']) && $_POST['action'] === 'create_folder') {
 
     $basePath = QPLUS_STORAGE_DIR;
     $targetDir = str_replace(array('..', '\\'), array('', '/'), $targetDir);
-    $lockedFolder = findLockedFolderPath($targetDir, $folder_passwords, $_SESSION['unlocked_folders'] ?? array(), $_SESSION['role'] === 'admin');
+    $lockedFolder = findLockedFolderPath($targetDir, $folder_passwords, $_SESSION['unlocked_folders'] ?? array(), $_SESSION['role'] === 'admin', $folder_id_passwords);
     if ($lockedFolder !== null) {
         http_response_code(403); echo json_encode(['success' => false, 'msg' => 'Please unlock the parent folder first.']); exit;
     }
@@ -557,7 +609,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'list') {
     $dirParam = isset($_GET['dir']) ? $_GET['dir'] : '';
     $dirParam = ltrim(str_replace('\\', '/', $dirParam), '/'); 
     
-    $lockedFolder = findLockedFolderPath($dirParam, $folder_passwords, $_SESSION['unlocked_folders'] ?? array(), $_SESSION['role'] === 'admin');
+    $lockedFolder = findLockedFolderPath($dirParam, $folder_passwords, $_SESSION['unlocked_folders'] ?? array(), $_SESSION['role'] === 'admin', $folder_id_passwords);
     if ($lockedFolder !== null) {
         http_response_code(403);
         echo json_encode(['error' => 'AUTH_REQUIRED', 'folder' => $lockedFolder]);
@@ -565,13 +617,16 @@ if (isset($_GET['action']) && $_GET['action'] === 'list') {
     }
 
     $basePath = realpath(QPLUS_STORAGE_DIR);
-    $targetPath = realpath($basePath . '/' . $dirParam);
-    if ($targetPath === false) {
+    $targetPath = ($basePath !== false) ? realpath($basePath . '/' . $dirParam) : false;
+    if ($basePath !== false && $targetPath === false) {
         $targetPath = realpath(toSys($basePath . '/' . $dirParam));
     }
 
-    if ($basePath === false || $targetPath === false || stripos($targetPath, $basePath) !== 0) {
-        http_response_code(403); echo json_encode(['error' => '접근이 거부된 경로입니다.']); exit;
+    $baseNorm = ($basePath !== false) ? rtrim(str_replace('\\', '/', $basePath), '/') : '';
+    $targetNorm = ($targetPath !== false) ? rtrim(str_replace('\\', '/', $targetPath), '/') : '';
+    if ($basePath === false || $targetPath === false
+        || (strcasecmp($targetNorm, $baseNorm) !== 0 && strncasecmp($targetNorm, $baseNorm . '/', strlen($baseNorm) + 1) !== 0)) {
+        http_response_code(403); echo json_encode(['error' => 'Access denied.']); exit;
     }
 
     $sysPath = $targetPath;
@@ -581,7 +636,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'list') {
         'index.php', 'upload.php', 'download.php', 'delete.php', 'check.php', 'config.php', 'paths.php',
         'tips_data.php', 'requests_data.php', 'sales_data.php', 'app_ui.php',
         'duckdns.ps1', 'duckdns', 'web.config', 'system volume information', '$recycle.bin', 
-        'index_backup.html', 'index_backup.php', 'folder_access.php'
+        'index_backup.html', 'index_backup.php', 'folder_access.php', '.qplus_id'
     );
 
     $items = array();
@@ -601,9 +656,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'list') {
             $isUnlocked = false;
             if ($isDir) {
                 $folderPath = normalizeFolderPath($itemHref);
-                if (isConfiguredFolderPath($folderPath, $folder_passwords)) {
+                if (isConfiguredFolderPath($folderPath, $folder_passwords, $folder_id_passwords)) {
                     $isProtected = true;
-                    $isUnlocked = ($_SESSION['role'] === 'admin') || !empty($_SESSION['unlocked_folders'][$folderPath]);
+                    $isUnlocked = isFolderPathUnlocked($folderPath, $folder_passwords, $_SESSION['unlocked_folders'] ?? array(), $_SESSION['role'] === 'admin', $folder_id_passwords);
                 }
             }
 
@@ -709,7 +764,7 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
     </style>
 </head>
 <body>
-    <button type="button" class="lang-switch" onclick="toggleLoginLang()"><?php echo $userLang === 'ko' ? '한국어' : 'EN'; ?></button>
+    <button type="button" class="lang-switch" onclick="toggleLoginLang()"><?php echo $userLang === 'ko' ? 'KO' : 'EN'; ?></button>
     <div class="login-box">
         <div class="login-brand">
             <img src="/assets/qplus_symbol.png" alt="" style="height:28px;width:auto;">
@@ -735,10 +790,11 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
             try { localStorage.setItem('qplus_lang', next); } catch(e) {}
             location.reload();
         }
-        // Sync cookie if localStorage already had a preference
+        // Sync cookie if qp_lang cookie is absent and localStorage had a preference
         try {
+            var hasCookie = /(?:^|;\s*)qp_lang=(en|ko)(?:;|$)/.test(document.cookie);
             var local = localStorage.getItem('qplus_lang');
-            if (local && (local === 'en' || local === 'ko') && local !== '<?php echo $userLang; ?>') {
+            if (!hasCookie && local && (local === 'en' || local === 'ko') && local !== '<?php echo $userLang; ?>') {
                 document.cookie = 'qp_lang=' + local + ';path=/;max-age=31536000;SameSite=Lax';
                 location.reload();
             }

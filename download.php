@@ -43,10 +43,10 @@ if (!file_exists($systemFilePath)) {
     die("<h2 style='color:red;'>[Error] File or directory not found.</h2>");
 }
 
-// Block symlink downloads
-if (is_link($systemFilePath)) {
+// Block symlink downloads and internal metadata files
+if (is_link($systemFilePath) || strcasecmp(basename($cleanPath), QPLUS_FOLDER_ID_FILE) === 0) {
     http_response_code(403);
-    die("<h2 style='color:red;'>[Error] Symlink downloads are not permitted.</h2>");
+    die("<h2 style='color:red;'>[Error] Access denied.</h2>");
 }
 
 // realpath validation: target path must strictly reside under QPLUS_STORAGE_DIR
@@ -69,10 +69,11 @@ if (strcasecmp($targetRealPath, $baseRealPath) === 0
 }
 
 if ($_SESSION['role'] !== 'admin') {
-    $config = include __DIR__ . '/config.php';
+    $config = include QPLUS_CONFIG_FILE;
     $folderPasswords = $config['folder_pws'] ?? array();
+    $folderIdPasswords = $config['folder_id_pws'] ?? array();
     $protectedPath = is_dir($systemFilePath) ? $cleanPath : dirname($cleanPath);
-    $lockedFolder = findLockedFolderPath($protectedPath, $folderPasswords, $_SESSION['unlocked_folders'] ?? array());
+    $lockedFolder = findLockedFolderPath($protectedPath, $folderPasswords, $_SESSION['unlocked_folders'] ?? array(), false, $folderIdPasswords);
     if ($lockedFolder !== null) {
         http_response_code(403);
         exit("Please unlock this folder first.");
@@ -103,6 +104,8 @@ if (is_dir($systemFilePath)) {
                 RecursiveIteratorIterator::SELF_FIRST
             );
             foreach ($files as $file) {
+                if ($file->isLink()) continue;
+                if (strcasecmp($file->getFilename(), QPLUS_FOLDER_ID_FILE) === 0) continue;
                 $realFilePath = $file->getRealPath();
                 if (empty($realFilePath) || $baseDirReal === false) continue;
                 $relativePath = substr($realFilePath, strlen($baseDirReal) + 1);

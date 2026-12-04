@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 session_start();
 require_once __DIR__ . '/session_presence.php';
 enforceSessionIdleTimeout();
@@ -93,11 +93,24 @@ if ($action === 'merge') {
     }
     $cleanRelPath = trim($relPath, '/');
 
+    $subDir = '';
+    if (!empty($cleanRelPath) && strpos($cleanRelPath, '/') !== false) {
+        $candidateSubDir = trim(dirname($cleanRelPath), '/');
+        if ($candidateSubDir !== '' && $candidateSubDir !== '.') {
+            $subDir = $candidateSubDir;
+        }
+    }
+
     $basePath = QPLUS_STORAGE_DIR;
     if ($_SESSION['role'] !== 'admin') {
         $config = include QPLUS_CONFIG_FILE;
         $folderPasswords = $config['folder_pws'] ?? array();
-        $lockedFolder = findLockedFolderPath($cleanTargetDir, $folderPasswords, $_SESSION['unlocked_folders'] ?? array());
+        $folderIdPasswords = $config['folder_id_pws'] ?? array();
+        $effectiveRelDir = $cleanTargetDir;
+        if ($subDir !== '') {
+            $effectiveRelDir = ($effectiveRelDir === '' ? '' : $effectiveRelDir . '/') . $subDir;
+        }
+        $lockedFolder = findLockedFolderPath($effectiveRelDir, $folderPasswords, $_SESSION['unlocked_folders'] ?? array(), false, $folderIdPasswords);
         if ($lockedFolder !== null) {
             failMerge(403, "Please unlock this folder first.", $tempDir, $fileGuid);
         }
@@ -107,7 +120,8 @@ if ($action === 'merge') {
     $fileName = !empty($cleanRelPath) ? basename($cleanRelPath) : "uploaded_file";
     $fileName = trim($fileName, ". ");
 
-    if ($fileName === '' || strpos($fileName, "\0") !== false || preg_match('/[<>:"\/\\\\|?*]/', $fileName)) {
+    if ($fileName === '' || strpos($fileName, "\0") !== false || preg_match('/[<>:"\/\\\\|?*]/', $fileName)
+        || strcasecmp($fileName, QPLUS_FOLDER_ID_FILE) === 0) {
         failMerge(400, "Invalid file name.", $tempDir, $fileGuid);
     }
 
@@ -135,11 +149,8 @@ if ($action === 'merge') {
         failMerge(400, "File extension not allowed: ." . htmlspecialchars($extension, ENT_QUOTES, 'UTF-8'), $tempDir, $fileGuid);
     }
 
-    if (!empty($cleanRelPath) && strpos($cleanRelPath, '/') !== false) {
-        $subDir = trim(dirname($cleanRelPath), '/');
-        if ($subDir !== '' && $subDir !== '.') {
-            $uploadDir = $uploadDir . $subDir . "/";
-        }
+    if ($subDir !== '') {
+        $uploadDir = $uploadDir . $subDir . "/";
     }
 
     $sysUploadDir = toSys($uploadDir);

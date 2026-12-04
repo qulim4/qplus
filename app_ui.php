@@ -4,7 +4,8 @@ if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
     exit;
 }
 $isAdmin = ($_SESSION['role'] ?? 'guest') === 'admin';
-$serverLang = $config['language'] ?? 'en';
+$cookieLang = $_COOKIE['qp_lang'] ?? '';
+$serverLang = in_array($cookieLang, ['en', 'ko'], true) ? $cookieLang : ($config['language'] ?? 'en');
 ?>
 <!DOCTYPE html>
 <html lang="<?php echo htmlspecialchars($serverLang); ?>">
@@ -1335,7 +1336,7 @@ $serverLang = $config['language'] ?? 'en';
                                 <span data-i18n="up">상위</span>
                             </button>
                             <div class="breadcrumb-list" id="breadcrumb-list"></div>
-                            <div class="current-path-badge" id="current-path-badge" title="현재 서버 디렉터리 경로">
+                            <div class="current-path-badge" id="current-path-badge" title="현재 서버 디렉터리 경로" data-i18n-title="current_path_title">
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                                 <span id="current-path-text">/</span>
                             </div>
@@ -1364,10 +1365,10 @@ $serverLang = $config['language'] ?? 'en';
                                 <option value="size_desc" data-i18n="sort_size">용량순</option>
                             </select>
                             <div class="view-toggle">
-                                <button type="button" id="btn-view-list" onclick="setViewMode('list')" title="리스트 보기">
+                                <button type="button" id="btn-view-list" onclick="setViewMode('list')" title="리스트 보기" data-i18n-title="list_view">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
                                 </button>
-                                <button type="button" id="btn-view-grid" onclick="setViewMode('grid')" title="그리드 보기">
+                                <button type="button" id="btn-view-grid" onclick="setViewMode('grid')" title="그리드 보기" data-i18n-title="grid_view">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                                 </button>
                             </div>
@@ -1404,11 +1405,11 @@ $serverLang = $config['language'] ?? 'en';
                                 <input class="form-input" id="tip-title-input" type="text" maxlength="200" placeholder="공지 또는 TIP 제목" data-i18n-ph="tip_title_ph" required>
                                 <textarea class="form-textarea" id="tip-body-input" maxlength="10000" placeholder="사용법이나 공지 내용을 입력하세요." data-i18n-ph="tip_body_ph" required></textarea>
                                 <button class="btn-primary" id="tip-submit-btn" type="submit" data-i18n="tip_post">TIP 게시</button>
-                                <button class="btn-secondary" id="tip-cancel-btn" type="button" onclick="cancelTipEdit()" style="display:none;margin-left:8px;">수정 취소</button>
+                                <button class="btn-secondary" id="tip-cancel-btn" type="button" onclick="cancelTipEdit()" style="display:none;margin-left:8px;" data-i18n="cancel">수정 취소</button>
                                 <span id="tip-save-status" style="font-size:12px;margin-left:10px;color:var(--text-muted);"></span>
                             </form>
                             <?php endif; ?>
-                            <div id="tip-list"><div class="empty-state">불러오는 중...</div></div>
+                            <div id="tip-list"><div class="empty-state" data-i18n="loading">불러오는 중...</div></div>
                         </div>
                     </div>
                 </section>
@@ -1427,7 +1428,7 @@ $serverLang = $config['language'] ?? 'en';
                                 <button class="btn-primary" type="submit" data-i18n="req_post">요청 등록</button>
                                 <span id="request-save-status" style="font-size:12px;margin-left:10px;color:var(--text-muted);"></span>
                             </form>
-                            <div id="request-list"><div class="empty-state">불러오는 중...</div></div>
+                            <div id="request-list"><div class="empty-state" data-i18n="loading">불러오는 중...</div></div>
                         </div>
                     </div>
                 </section>
@@ -1439,7 +1440,7 @@ $serverLang = $config['language'] ?? 'en';
                         <div class="page-inner">
                             <h2 class="page-heading">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                                <span>관리자 설정</span>
+                                <span data-i18n="settings">관리자 설정</span>
                             </h2>
                             <div class="settings-tabs">
                                 <button class="settings-tab-btn active" onclick="switchCpTab('sys-monitor', this)" data-i18n="tab_storage">스토리지 및 시스템</button>
@@ -1462,7 +1463,7 @@ $serverLang = $config['language'] ?? 'en';
 
                                 <div class="surface-card">
                                     <h3 data-i18n="cleanup_title">시스템 정리 (임시 업로드 캐시)</h3>
-                                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px;">업로드 취소나 오류로 남겨진 임시 파일 조각(.tmp)을 삭제하여 용량을 확보합니다.</p>
+                                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px;" data-i18n="cleanup_desc">업로드 취소나 오류로 남겨진 임시 파일 조각(.tmp)을 삭제하여 용량을 확보합니다.</p>
                                     <button class="btn-danger-solid" type="button" onclick="clearTempData()" data-i18n="cleanup_btn">임시 데이터 정리</button>
                                     <p id="clear-temp-msg" style="margin:12px 0 0;font-size:13px;font-weight:600;"></p>
                                 </div>
@@ -1471,12 +1472,12 @@ $serverLang = $config['language'] ?? 'en';
                             <div id="sys-folder-auth" class="cp-section">
                                 <div class="surface-card">
                                     <h3 data-i18n="folder_pw_title">폴더별 비밀번호 설정 / 해제</h3>
-                                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px;">대상 폴더 경로를 입력하고 비밀번호를 지정하세요. (비밀번호 공란 저장 시 잠금 해제)</p>
+                                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px;" data-i18n="folder_pw_desc">대상 폴더 경로를 입력하고 비밀번호를 지정하세요. (비밀번호 공란 저장 시 잠금 해제)</p>
                                     <form id="folder-auth-form" onsubmit="saveFolderPassword(event)">
-                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">대상 폴더 경로</label>
-                                        <input class="form-input" type="text" id="target_folder_name" placeholder="예: 컴퓨터 계열/운영부" required>
-                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">폴더 비밀번호</label>
-                                        <input class="form-input" type="password" id="target_folder_pw" placeholder="새 비밀번호 입력 (해제 시 비움)">
+                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;" data-i18n="folder_target_lbl">대상 폴더 경로</label>
+                                        <input class="form-input" type="text" id="target_folder_name" placeholder="예: 컴퓨터 계열/운영부" data-i18n-ph="folder_target_ph" required>
+                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;" data-i18n="folder_pw_lbl">폴더 비밀번호</label>
+                                        <input class="form-input" type="password" id="target_folder_pw" placeholder="새 비밀번호 입력 (해제 시 비움)" data-i18n-ph="folder_pw_ph">
                                         <button type="submit" class="btn-primary" data-i18n="save_settings">설정 저장</button>
                                     </form>
                                     <p id="folder-auth-msg" style="margin:12px 0 0;font-size:13px;font-weight:600;"></p>
@@ -1487,14 +1488,14 @@ $serverLang = $config['language'] ?? 'en';
                                 <div class="surface-card">
                                     <h3 data-i18n="account_pw_title">계정 비밀번호 변경</h3>
                                     <form id="pwd-form" onsubmit="changePassword(event)">
-                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">변경 대상</label>
+                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;" data-i18n="target_role_lbl">변경 대상</label>
                                         <select class="form-select" id="target_role">
-                                            <option value="admin">관리자 계정 (ADMIN)</option>
-                                            <option value="guest">게스트 계정 (GUEST)</option>
+                                            <option value="admin" data-i18n="role_admin">관리자 계정 (ADMIN)</option>
+                                            <option value="guest" data-i18n="role_guest">게스트 계정 (GUEST)</option>
                                         </select>
-                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">현재 관리자 비밀번호</label>
+                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;" data-i18n="current_admin_pw">현재 관리자 비밀번호</label>
                                         <input class="form-input" type="password" id="old_pw" required>
-                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;">새 비밀번호</label>
+                                        <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;" data-i18n="new_pw_lbl">새 비밀번호</label>
                                         <input class="form-input" type="password" id="new_pw" required>
                                         <button type="submit" class="btn-primary" data-i18n="change_pw_btn">비밀번호 변경</button>
                                     </form>
@@ -1505,20 +1506,20 @@ $serverLang = $config['language'] ?? 'en';
                             <div id="sys-presence" class="cp-section">
                                 <div class="surface-card">
                                     <h3 data-i18n="presence_title">현재 접속 세션</h3>
-                                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;">최근 20분 이내 활동한 접속 기록입니다.</p>
+                                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px;" data-i18n="presence_desc">최근 20분 이내 활동한 접속 기록입니다.</p>
                                     <div style="overflow-x:auto;">
                                         <table style="width:100%;border-collapse:collapse;text-align:left;font-size:13px;">
                                             <thead>
                                                 <tr>
-                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);">계정</th>
-                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);">접속 IP</th>
-                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);">로그인 시각</th>
-                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);">최근 활동</th>
-                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);">브라우저</th>
+                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);" data-i18n="col_account">계정</th>
+                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);" data-i18n="col_ip">접속 IP</th>
+                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);" data-i18n="col_login_time">로그인 시각</th>
+                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);" data-i18n="col_last_act">최근 활동</th>
+                                                    <th style="padding:10px;border-bottom:1px solid var(--border-color);" data-i18n="col_browser">브라우저</th>
                                                 </tr>
                                             </thead>
                                             <tbody id="session-presence-list">
-                                                <tr><td colspan="5" style="padding:14px;color:var(--text-muted);">불러오는 중...</td></tr>
+                                                <tr><td colspan="5" style="padding:14px;color:var(--text-muted);" data-i18n="loading">불러오는 중...</td></tr>
                                             </tbody>
                                         </table>
                                     </div>
@@ -1692,7 +1693,33 @@ $serverLang = $config['language'] ?? 'en';
                 no_sel_delete: "Please select files to delete.",
                 confirm_delete: "Are you sure you want to delete {0} item(s)?",
                 items_copied_move: "Selected {0} item(s) to move. Go to destination and click 'Move here'.",
-                folder_name_empty: "Please enter a folder name."
+                folder_name_empty: "Please enter a folder name.",
+                my_drive_short: "My Drive",
+                open: "Open",
+                preview: "Preview",
+                zip_download: "Download ZIP",
+                copy_for_move: "Copy to Move",
+                sidebar_disk_used: "{0} / {1} used",
+                no_tips: "No tips posted yet.",
+                tips_load_err: "Failed to load tips.",
+                no_requests: "No requests yet.",
+                requests_load_err: "Failed to load requests.",
+                edit: "Edit",
+                posted: "Posted",
+                edited: "Edited",
+                admin_label: "Admin",
+                guest_label: "Guest",
+                uploading_files: "Uploading files...",
+                merging_files: "Merging on server...",
+                upload_done: "Upload complete ({0})",
+                no_preview: "Preview is not supported for this file type in the browser.",
+                download_file: "Download File",
+                no_active_sessions: "No active sessions.",
+                unknown: "Unknown",
+                updated_at: "Updated: {0}",
+                location_prefix: "Location: {0}",
+                root_location: "My Drive Root (/)",
+                secure_folder_title_fmt: "[{0}] Protected Folder"
             },
             ko: {
                 upload: "올리기",
@@ -1792,7 +1819,33 @@ $serverLang = $config['language'] ?? 'en';
                 no_sel_delete: "삭제할 항목을 선택하세요.",
                 confirm_delete: "선택한 {0}개 항목을 삭제하시겠습니까?",
                 items_copied_move: "{0}개 항목을 이동 대상으로 선택했습니다. 이동할 폴더로 이동 후 '여기로 이동'을 클릭하세요.",
-                folder_name_empty: "폴더 이름을 입력하세요."
+                folder_name_empty: "폴더 이름을 입력하세요.",
+                my_drive_short: "내 드라이브",
+                open: "열기",
+                preview: "미리보기",
+                zip_download: "ZIP 다운로드",
+                copy_for_move: "이동용 복사",
+                sidebar_disk_used: "{0} / {1} 사용 중",
+                no_tips: "등록된 TIP이 없습니다.",
+                tips_load_err: "TIP을 불러오지 못했습니다.",
+                no_requests: "등록된 요청이 없습니다.",
+                requests_load_err: "요청을 불러오지 못했습니다.",
+                edit: "수정",
+                posted: "게시",
+                edited: "수정",
+                admin_label: "관리자",
+                guest_label: "게스트",
+                uploading_files: "파일 업로드 중...",
+                merging_files: "서버 병합 중...",
+                upload_done: "업로드 완료 ({0}건)",
+                no_preview: "웹 브라우저에서 직접 미리보기를 지원하지 않는 형식입니다.",
+                download_file: "파일 다운로드",
+                no_active_sessions: "현재 활동 중인 접속이 없습니다.",
+                unknown: "확인 불가",
+                updated_at: "갱신: {0}",
+                location_prefix: "위치: {0}",
+                root_location: "내 드라이브 최상위(/)",
+                secure_folder_title_fmt: "[{0}] 보안 폴더"
             }
         };
 
@@ -1803,7 +1856,8 @@ $serverLang = $config['language'] ?? 'en';
             return null;
         }
 
-        let currentLang = localStorage.getItem('qplus_lang') || getCookie('qp_lang') || SERVER_LANG || 'en';
+        let currentLang = getCookie('qp_lang') || localStorage.getItem('qplus_lang') || SERVER_LANG || 'en';
+        if (currentLang !== 'en' && currentLang !== 'ko') currentLang = 'en';
         document.cookie = 'qp_lang=' + currentLang + ';path=/;max-age=31536000;SameSite=Lax';
         try { localStorage.setItem('qplus_lang', currentLang); } catch(e) {}
 
@@ -1823,15 +1877,19 @@ $serverLang = $config['language'] ?? 'en';
             try { localStorage.setItem('qplus_lang', currentLang); } catch(e) {}
             document.cookie = 'qp_lang=' + currentLang + ';path=/;max-age=31536000;SameSite=Lax';
             applyLanguage(currentLang);
-            if (typeof renderFileList === 'function') {
-                renderFileList();
-            }
-            if (typeof updateDiskUsageUI === 'function') {
-                updateDiskUsageUI();
-            }
+            if (typeof renderBreadcrumb === 'function') renderBreadcrumb(currentPath);
+            if (typeof renderFileList === 'function') renderFileList();
+            if (typeof updateDiskUsageUI === 'function') updateDiskUsageUI();
+            const tipsView = document.getElementById('view-tips');
+            if (tipsView && tipsView.classList.contains('active')) loadTips();
+            const reqView = document.getElementById('view-requests');
+            if (reqView && reqView.classList.contains('active')) loadRequests();
+            const presSec = document.getElementById('sys-presence');
+            if (presSec && presSec.classList.contains('active')) loadSessionPresence();
         }
 
         function applyLanguage(lang) {
+            document.documentElement.lang = lang;
             const langBtn = document.getElementById('lang-toggle-btn');
             if (langBtn) {
                 langBtn.textContent = (lang === 'en') ? 'EN' : 'KO';
@@ -1857,7 +1915,7 @@ $serverLang = $config['language'] ?? 'en';
             });
             const selCount = document.getElementById('selection-count');
             if (selCount) {
-                const count = document.querySelectorAll('.item-check:checked').length;
+                const count = document.querySelectorAll('.file-checkbox:checked').length;
                 selCount.textContent = t('sel_count', count);
             }
         }
@@ -1973,7 +2031,7 @@ $serverLang = $config['language'] ?? 'en';
             const normalized = String(path || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
             const parts = normalized ? normalized.split('/') : [];
 
-            let html = `<button class="crumb-btn ${parts.length === 0 ? 'current' : ''}" onclick="loadDirectory('')">내 드라이브</button>`;
+            let html = `<button class="crumb-btn ${parts.length === 0 ? 'current' : ''}" onclick="loadDirectory('')">${t('my_drive_short')}</button>`;
             let acc = '';
             parts.forEach((part, idx) => {
                 acc += part + '/';
@@ -2146,10 +2204,10 @@ $serverLang = $config['language'] ?? 'en';
                 area.innerHTML = `<div class="list-table-wrap">
                     <div class="list-header">
                         <div></div>
-                        <div>이름</div>
-                        <div>크기</div>
-                        <div>수정한 날짜</div>
-                        <div style="text-align:right;">작업</div>
+                        <div>${t('col_name')}</div>
+                        <div>${t('col_size')}</div>
+                        <div>${t('col_date')}</div>
+                        <div style="text-align:right;">${t('col_action')}</div>
                     </div>` + items.map((item, idx) => {
                     const info = getFileBadgeInfo(item);
                     const iconHtml = `<span class="flat-file-icon">${flatSvgIcon(info.iconType, 21)}${info.locked ? `<span class="flat-lock-tag">${flatSvgIcon('lock', 11)}</span>` : ''}</span>`;
@@ -2171,12 +2229,12 @@ $serverLang = $config['language'] ?? 'en';
                         <div class="row-meta">${escapeHtml(item.mtimeFormatted || '-')}</div>
                         <div class="row-actions">
                             ${item.isDir
-                                ? `<button type="button" class="mini-btn preview" onclick="openItemByIdx(${idx})">열기</button>
+                                ? `<button type="button" class="mini-btn preview" onclick="openItemByIdx(${idx})">${t('open')}</button>
                                    <a href="/download.php?file=${encodeURIComponent(item.href)}" class="mini-btn">ZIP</a>`
-                                : `<button type="button" class="mini-btn preview" onclick="openItemByIdx(${idx})">미리보기</button>
-                                   <a href="/download.php?file=${encodeURIComponent(item.href)}" class="mini-btn">다운로드</a>`
+                                : `<button type="button" class="mini-btn preview" onclick="openItemByIdx(${idx})">${t('preview')}</button>
+                                   <a href="/download.php?file=${encodeURIComponent(item.href)}" class="mini-btn">${t('download')}</a>`
                             }
-                            ${USER_ROLE === 'admin' ? `<button type="button" class="mini-btn del" onclick="deleteItemByIdx(${idx})">삭제</button>` : ''}
+                            ${USER_ROLE === 'admin' ? `<button type="button" class="mini-btn del" onclick="deleteItemByIdx(${idx})">${t('delete')}</button>` : ''}
                         </div>
                     </div>`;
                 }).join('') + `</div>`;
@@ -2225,7 +2283,7 @@ $serverLang = $config['language'] ?? 'en';
             const countEl = document.getElementById('selection-count');
             if (bar && countEl) {
                 bar.classList.toggle('visible', checked.length > 0);
-                countEl.innerText = `${checked.length}개 선택`;
+                countEl.innerText = t('sel_count', checked.length);
             }
         }
 
@@ -2251,13 +2309,13 @@ $serverLang = $config['language'] ?? 'en';
             const delSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
 
             let html = `
-                <button type="button" onclick="openItemByIdx(${idx})">${openSvg}<span>${item.isDir ? '폴더 열기' : '미리보기'}</span></button>
-                <button type="button" onclick="window.location.href='/download.php?file=${encodeURIComponent(item.href)}'">${dlSvg}<span>${item.isDir ? 'ZIP 다운로드' : '다운로드'}</span></button>
+                <button type="button" onclick="openItemByIdx(${idx})">${openSvg}<span>${item.isDir ? t('open_folder') : t('preview')}</span></button>
+                <button type="button" onclick="window.location.href='/download.php?file=${encodeURIComponent(item.href)}'">${dlSvg}<span>${item.isDir ? t('zip_download') : t('download')}</span></button>
             `;
             if (USER_ROLE === 'admin') {
                 html += `
-                    <button type="button" onclick="copySingleForMove(${idx})">${copySvg}<span>이동용 복사</span></button>
-                    <button type="button" class="danger" onclick="deleteItemByIdx(${idx})">${delSvg}<span>삭제</span></button>
+                    <button type="button" onclick="copySingleForMove(${idx})">${copySvg}<span>${t('copy_for_move')}</span></button>
+                    <button type="button" class="danger" onclick="deleteItemByIdx(${idx})">${delSvg}<span>${t('delete')}</span></button>
                 `;
             }
             menu.innerHTML = html;
@@ -2428,8 +2486,8 @@ $serverLang = $config['language'] ?? 'en';
             if (dd) dd.classList.remove('open');
             const sub = document.getElementById('new-folder-modal-sub');
             const normalized = String(currentPath || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
-            const locText = normalized ? `/${normalized}/` : '내 드라이브 최상위(/)';
-            if (sub) sub.innerText = `위치: ${locText}`;
+            const locText = normalized ? `/${normalized}/` : t('root_location');
+            if (sub) sub.innerText = t('location_prefix', locText);
             const input = document.getElementById('new-folder-input-name');
             if (input) input.value = '';
             const modal = document.getElementById('new-folder-modal');
@@ -2621,7 +2679,7 @@ $serverLang = $config['language'] ?? 'en';
                 let hasError = false;
                 let uploadError = null;
 
-                updateUploadToast('파일 업로드 중...', file.name, 0, `${i + 1} / ${files.length}`);
+                updateUploadToast(t('uploading_files'), file.name, 0, `${i + 1} / ${files.length}`);
 
                 const uploadChunk = async (chunkIndex) => {
                     if (hasError || isUploadCancelled) return;
@@ -2643,7 +2701,7 @@ $serverLang = $config['language'] ?? 'en';
                         if (!res.ok || text.indexOf('Chunk OK') === -1) throw new Error(text || '청크 업로드 실패');
                         uploadedChunks++;
                         const pct = Math.round((uploadedChunks / totalChunks) * 100);
-                        updateUploadToast('파일 업로드 중...', file.name, pct, `${i + 1} / ${files.length}`);
+                        updateUploadToast(t('uploading_files'), file.name, pct, `${i + 1} / ${files.length}`);
                     } catch (err) {
                         if (err.name !== 'AbortError') {
                             hasError = true;
@@ -2663,7 +2721,7 @@ $serverLang = $config['language'] ?? 'en';
                 if (isUploadCancelled) { overallError = '업로드가 취소되었습니다.'; break; }
 
                 if (!hasError) {
-                    updateUploadToast('서버 병합 중...', file.name, 100, `${i + 1} / ${files.length}`);
+                    updateUploadToast(t('merging_files'), file.name, 100, `${i + 1} / ${files.length}`);
                     const mergeFd = new FormData();
                     mergeFd.append('action', 'merge');
                     mergeFd.append('fileGuid', fileGuid);
@@ -2697,7 +2755,7 @@ $serverLang = $config['language'] ?? 'en';
             if (!isUploadCancelled && !overallError) {
                 if (statusInline) {
                     statusInline.style.color = '#0284c7';
-                    statusInline.innerText = `업로드 완료 (${successCount}건)`;
+                    statusInline.innerText = t('upload_done', successCount);
                 }
                 loadSysInfo();
             } else if (overallError) {
@@ -2741,10 +2799,10 @@ $serverLang = $config['language'] ?? 'en';
                     <div style="text-align:center;padding:30px;">
                         <div style="margin-bottom:16px;">${flatSvgIcon(iconType, 64)}</div>
                         <h3 style="margin:0 0 8px;font-size:18px;word-break:break-all;">${escapeHtml(name)}</h3>
-                        <p style="font-size:13.5px;color:#64748b;margin:0 0 24px;">웹 브라우저에서 직접 미리보기를 지원하지 않는 형식입니다.</p>
+                        <p style="font-size:13.5px;color:#64748b;margin:0 0 24px;">${t('no_preview')}</p>
                         <a href="/download.php?file=${encodeURIComponent(href)}" class="btn-primary" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            <span>파일 다운로드</span>
+                            <span>${t('download_file')}</span>
                         </a>
                     </div>
                 `;
@@ -2760,7 +2818,7 @@ $serverLang = $config['language'] ?? 'en';
         function promptFolderAuth(folderPath) {
             pendingTargetFolder = folderPath;
             const displayPath = String(folderPath).replace(/\/{2,}/g, '/').replace(/\/+$/, '');
-            document.getElementById('folder-auth-modal-title').innerText = `[${displayPath}] 보안 폴더`;
+            document.getElementById('folder-auth-modal-title').innerText = t('secure_folder_title_fmt', displayPath);
             const pwdInput = document.getElementById('folder-input-password');
             pwdInput.value = '';
             document.getElementById('folder-auth-modal').style.display = 'flex';
@@ -2799,19 +2857,19 @@ $serverLang = $config['language'] ?? 'en';
                 const res = await fetch('?action=tips');
                 const tips = await res.json();
                 window.tipsForEditing = Array.isArray(tips) ? tips : [];
-                if (!res.ok || !tips.length) { list.innerHTML = '<div class="empty-state">등록된 TIP이 없습니다.</div>'; return; }
+                if (!res.ok || !tips.length) { list.innerHTML = `<div class="empty-state">${t('no_tips')}</div>`; return; }
                 list.innerHTML = tips.map(tip => `
                     <article class="surface-card">
                         <h3>${escapeHtml(tip.title)}</h3>
-                        <div class="board-meta">게시: ${escapeHtml(tip.created_at)}${tip.updated_at ? ` · 수정: ${escapeHtml(tip.updated_at)}` : ''}</div>
+                        <div class="board-meta">${t('posted')}: ${escapeHtml(tip.created_at)}${tip.updated_at ? ` · ${t('edited')}: ${escapeHtml(tip.updated_at)}` : ''}</div>
                         <div class="board-body">${escapeHtml(tip.body)}</div>
                         ${USER_ROLE === 'admin' ? `<div style="margin-top:14px;display:flex;gap:8px;">
-                            <button class="btn-secondary" type="button" onclick="editTip('${escapeHtml(tip.id)}')">수정</button>
-                            <button class="mini-btn del" type="button" onclick="deleteTip('${escapeHtml(tip.id)}')">삭제</button>
+                            <button class="btn-secondary" type="button" onclick="editTip('${escapeHtml(tip.id)}')">${t('edit')}</button>
+                            <button class="mini-btn del" type="button" onclick="deleteTip('${escapeHtml(tip.id)}')">${t('delete')}</button>
                         </div>` : ''}
                     </article>
                 `).join('');
-            } catch (e) { list.innerHTML = '<div class="empty-state">TIP을 불러오지 못했습니다.</div>'; }
+            } catch (e) { list.innerHTML = `<div class="empty-state">${t('tips_load_err')}</div>`; }
         }
 
         function editTip(tipId) {
@@ -2820,7 +2878,7 @@ $serverLang = $config['language'] ?? 'en';
             document.getElementById('tip-edit-id').value = tip.id;
             document.getElementById('tip-title-input').value = tip.title;
             document.getElementById('tip-body-input').value = tip.body;
-            document.getElementById('tip-submit-btn').innerText = 'TIP 수정';
+            document.getElementById('tip-submit-btn').innerText = t('tip_update');
             document.getElementById('tip-cancel-btn').style.display = 'inline-block';
             document.getElementById('tip-title-input').focus();
         }
@@ -2828,7 +2886,7 @@ $serverLang = $config['language'] ?? 'en';
             document.getElementById('tip-edit-id').value = '';
             document.getElementById('tip-title-input').value = '';
             document.getElementById('tip-body-input').value = '';
-            document.getElementById('tip-submit-btn').innerText = 'TIP 게시';
+            document.getElementById('tip-submit-btn').innerText = t('tip_post');
             document.getElementById('tip-cancel-btn').style.display = 'none';
             document.getElementById('tip-save-status').innerText = '';
         }
@@ -2872,17 +2930,17 @@ $serverLang = $config['language'] ?? 'en';
             try {
                 const res = await fetch('?action=requests');
                 const requests = await res.json();
-                if (!res.ok || !requests.length) { list.innerHTML = '<div class="empty-state">등록된 요청이 없습니다.</div>'; return; }
+                if (!res.ok || !requests.length) { list.innerHTML = `<div class="empty-state">${t('no_requests')}</div>`; return; }
                 list.innerHTML = requests.map(r => `
                     <article class="surface-card">
                         <h3>${escapeHtml(r.title)}</h3>
-                        <div class="board-meta">${escapeHtml(r.created_at)} · ${r.role === 'admin' ? '관리자' : '게스트'}</div>
+                        <div class="board-meta">${escapeHtml(r.created_at)} · ${r.role === 'admin' ? t('admin_label') : t('guest_label')}</div>
                         <div class="board-body">${escapeHtml(r.body)}</div>
-                        <span class="status-badge">${escapeHtml(r.status || '접수')}</span>
-                        ${USER_ROLE === 'admin' ? `<div style="margin-top:12px;"><button class="mini-btn del" type="button" onclick="deleteRequest('${escapeHtml(r.id)}')">삭제</button></div>` : ''}
+                        <span class="status-badge">${escapeHtml(r.status || 'Received')}</span>
+                        ${USER_ROLE === 'admin' ? `<div style="margin-top:12px;"><button class="mini-btn del" type="button" onclick="deleteRequest('${escapeHtml(r.id)}')">${t('delete')}</button></div>` : ''}
                     </article>
                 `).join('');
-            } catch (e) { list.innerHTML = '<div class="empty-state">요청을 불러오지 못했습니다.</div>'; }
+            } catch (e) { list.innerHTML = `<div class="empty-state">${t('requests_load_err')}</div>`; }
         }
         async function saveRequest(e) {
             e.preventDefault();
@@ -2927,29 +2985,36 @@ $serverLang = $config['language'] ?? 'en';
             if (sectionId === 'sys-presence') loadSessionPresence();
         }
 
+        let lastSysInfoData = null;
+        function updateDiskUsageUI() {
+            const data = lastSysInfoData;
+            if (!data) return;
+            const sideBar = document.getElementById('sidebar-disk-bar');
+            const sidePct = document.getElementById('sidebar-disk-pct');
+            const sideText = document.getElementById('sidebar-disk-text');
+            if (sideBar) {
+                sideBar.style.width = data.percent + '%';
+                sideBar.style.backgroundColor = data.percent > 85 ? 'var(--danger)' : 'var(--brand-blue)';
+            }
+            if (sidePct) sidePct.innerText = data.percent + '%';
+            if (sideText) sideText.innerText = t('sidebar_disk_used', data.used, data.total);
+
+            const bar = document.getElementById('disk-bar');
+            if (bar) {
+                bar.style.width = data.percent + '%';
+                bar.innerText = data.percent + '%';
+                bar.style.backgroundColor = data.percent > 85 ? 'var(--danger)' : 'var(--brand-blue)';
+                document.getElementById('disk-used-text').innerText = t('disk_used', data.used);
+                document.getElementById('disk-free-text').innerText = t('disk_free', data.free, data.total);
+            }
+        }
+
         async function loadSysInfo() {
             try {
                 const res = await fetch('?action=sysinfo');
                 if (!res.ok) return;
-                const data = await res.json();
-                const sideBar = document.getElementById('sidebar-disk-bar');
-                const sidePct = document.getElementById('sidebar-disk-pct');
-                const sideText = document.getElementById('sidebar-disk-text');
-                if (sideBar) {
-                    sideBar.style.width = data.percent + '%';
-                    sideBar.style.backgroundColor = data.percent > 85 ? 'var(--danger)' : 'var(--brand-blue)';
-                }
-                if (sidePct) sidePct.innerText = data.percent + '%';
-                if (sideText) sideText.innerText = `${data.used} / ${data.total} 사용 중`;
-
-                const bar = document.getElementById('disk-bar');
-                if (bar) {
-                    bar.style.width = data.percent + '%';
-                    bar.innerText = data.percent + '%';
-                    bar.style.backgroundColor = data.percent > 85 ? 'var(--danger)' : 'var(--brand-blue)';
-                    document.getElementById('disk-used-text').innerText = `사용 중: ${data.used}`;
-                    document.getElementById('disk-free-text').innerText = `남은 공간: ${data.free} / 총 ${data.total}`;
-                }
+                lastSysInfoData = await res.json();
+                updateDiskUsageUI();
             } catch (e) {}
         }
 
@@ -2959,6 +3024,7 @@ $serverLang = $config['language'] ?? 'en';
             if (msgEl) { msgEl.style.color = 'var(--text-secondary)'; msgEl.innerText = '청소 진행 중...'; }
             const fd = new URLSearchParams();
             fd.append('action', 'clear_temp');
+            fd.append('csrf_token', CSRF_TOKEN);
             try {
                 const res = await fetch('index.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fd.toString() });
                 const data = await res.json();
@@ -2976,6 +3042,7 @@ $serverLang = $config['language'] ?? 'en';
             msgEl.style.color = 'var(--text-secondary)'; msgEl.innerText = '저장 중...';
             const fd = new URLSearchParams();
             fd.append('action', 'set_folder_password');
+            fd.append('csrf_token', CSRF_TOKEN);
             fd.append('folder_name', document.getElementById('target_folder_name').value);
             fd.append('folder_pw', document.getElementById('target_folder_pw').value);
             try {
@@ -2993,6 +3060,7 @@ $serverLang = $config['language'] ?? 'en';
             msgEl.style.color = 'var(--text-secondary)'; msgEl.innerText = '변경 중...';
             const fd = new URLSearchParams();
             fd.append('action', 'change_password');
+            fd.append('csrf_token', CSRF_TOKEN);
             fd.append('target_role', document.getElementById('target_role').value);
             fd.append('old_pw', document.getElementById('old_pw').value);
             fd.append('new_pw', document.getElementById('new_pw').value);
@@ -3028,16 +3096,17 @@ $serverLang = $config['language'] ?? 'en';
                     const row = list.insertRow();
                     const cell = row.insertCell();
                     cell.colSpan = 5;
-                    cell.textContent = '현재 활동 중인 접속이 없습니다.';
+                    cell.textContent = t('no_active_sessions');
                 } else {
+                    const locale = currentLang === 'ko' ? 'ko-KR' : 'en-US';
                     sessions.forEach(s => {
                         const row = list.insertRow();
                         const vals = [
-                            s.role === 'admin' ? '관리자' : '게스트',
-                            s.ip || '확인 불가',
-                            new Date(s.login_at * 1000).toLocaleString('ko-KR'),
-                            new Date(s.last_seen * 1000).toLocaleString('ko-KR'),
-                            s.user_agent || '확인 불가'
+                            s.role === 'admin' ? t('admin_label') : t('guest_label'),
+                            s.ip || t('unknown'),
+                            new Date(s.login_at * 1000).toLocaleString(locale),
+                            new Date(s.last_seen * 1000).toLocaleString(locale),
+                            s.user_agent || t('unknown')
                         ];
                         vals.forEach((v, i) => {
                             const c = row.insertCell();
@@ -3048,7 +3117,7 @@ $serverLang = $config['language'] ?? 'en';
                     });
                 }
                 const upd = document.getElementById('session-presence-updated');
-                if (upd) upd.textContent = `갱신: ${new Date().toLocaleTimeString('ko-KR')}`;
+                if (upd) upd.textContent = t('updated_at', new Date().toLocaleTimeString(currentLang === 'ko' ? 'ko-KR' : 'en-US'));
             } catch (err) {
                 list.replaceChildren();
                 const row = list.insertRow();
@@ -3077,6 +3146,7 @@ $serverLang = $config['language'] ?? 'en';
         registerUserActivity();
 
         /* Initial Boot */
+        applyLanguage(currentLang);
         setViewMode(viewMode);
         loadDirectory('');
         loadSysInfo();
