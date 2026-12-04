@@ -77,6 +77,10 @@ if (strpos($relativeTarget, '/') === false && in_array($topLevelName, $protected
     http_response_code(403);
     exit("Protected system folder.");
 }
+if (strcasecmp(basename($targetRealPath), '.qplus_id') === 0) {
+    http_response_code(403);
+    exit("Protected metadata file.");
+}
 
 function deleteDir($dirPath) {
     if (!is_dir($dirPath) || is_link($dirPath)) return false;
@@ -93,8 +97,9 @@ function deleteDir($dirPath) {
         }
         if (is_dir($fullPath)) {
             if (!deleteDir($fullPath)) return false;
-        } elseif (!unlink($fullPath)) {
-            return false;
+        } else {
+            @chmod($fullPath, 0666);
+            if (!unlink($fullPath)) return false;
         }
     }
 
